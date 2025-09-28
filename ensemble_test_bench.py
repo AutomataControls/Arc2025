@@ -79,16 +79,17 @@ class OLYMPUSEnsemble:
         
         return one_hot.unsqueeze(0).to(self.device)  # Add batch dimension
     
-    def tensor_to_grid(self, tensor: torch.Tensor, original_shape: Tuple[int, int]) -> np.ndarray:
-        """Convert tensor back to numpy grid"""
+    def tensor_to_grid(self, tensor: torch.Tensor, target_shape: Tuple[int, int]) -> np.ndarray:
+        """Convert tensor back to numpy grid with correct output shape"""
         # Get predicted colors
         pred = tensor.squeeze(0).argmax(dim=0).cpu().numpy()
         
-        # Crop to original shape
-        h, w = original_shape
+        # Crop to target output shape (not input shape!)
+        h, w = target_shape
         return pred[:h, :w]
     
-    def predict_single_model(self, model_name: str, input_grid: np.ndarray) -> np.ndarray:
+    def predict_single_model(self, model_name: str, input_grid: np.ndarray, 
+                            target_shape: Optional[Tuple[int, int]] = None) -> np.ndarray:
         """Get prediction from a single model"""
         input_tensor = self.grid_to_tensor(input_grid)
         
@@ -102,7 +103,9 @@ class OLYMPUSEnsemble:
             
             pred_tensor = outputs['predicted_output']
         
-        return self.tensor_to_grid(pred_tensor, input_grid.shape)
+        # Use target shape if provided, otherwise default to input shape
+        output_shape = target_shape if target_shape is not None else input_grid.shape
+        return self.tensor_to_grid(pred_tensor, output_shape)
     
     def predict_all_models(self, input_grid: np.ndarray) -> Dict[str, np.ndarray]:
         """Get predictions from all models"""
